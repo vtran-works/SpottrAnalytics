@@ -5,7 +5,7 @@
 ![Executive Overview](images/Overview.png)
 ![Acquisition and Funnel](images/AcquisitionFunnel.png)
 ![Retention](images/Retention.png)
-![Equipment and Timing](images/EquipmentTraining.png)
+![Equipment and Timing](images/EquipmentTiming.png)
 
 **Tools:** SQL (MariaDB / MySQL: CTEs, window functions) · Excel (raw data) · Power Query (M) · data modelling · DAX · Power BI Desktop
 
