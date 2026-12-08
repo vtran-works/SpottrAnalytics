@@ -1,25 +1,24 @@
 # Spottr Analytics: retention, engagement and equipment demand
 
-**A Power BI analysis of a year of usage data from [Spottr](#), a strength-training web app I led the development of.** It answers four product questions: where new users drop off, what predicts who keeps training, when the gym gets crowded, and which equipment is the bottleneck.
+**An analysis of a year of usage data from [Spottr](#), a strength-training web app I led the development of, done twice: in SQL against the app's database, and in Power BI.** It answers four product questions: where new users drop off, what predicts who keeps training, when the gym gets crowded, and which equipment is the bottleneck.
 
-<!-- Add screenshots to images/ and link them here, e.g. ![Executive Overview](images/overview.png) -->
-[Executive Overview](images/Overview.png) 
-[Acquisiton and Funnel](images/AcquisitionFunnel.png) 
-[Retention](images/Retention.png) 
-[Equipment and Training](images/EquipmentTraining.png) 
+![Executive Overview](images/Overview.png)
+![Acquisition and Funnel](images/AcquisitionFunnel.png)
+![Retention](images/Retention.png)
+![Equipment and Timing](images/EquipmentTraining.png)
 
-**Tools:** Excel (raw data) · Power Query (M) · data modelling · DAX · Power BI Desktop
+**Tools:** SQL (MariaDB / MySQL: CTEs, window functions) · Excel (raw data) · Power Query (M) · data modelling · DAX · Power BI Desktop
 
 ---
 
 ## The questions
 
-| # | Question | Report page |
-|---|---|---|
-| 1 | How is the app doing, and what should we act on first? | Executive Overview |
-| 2 | Where do new users drop off before they become regular lifters? | Acquisition + Funnel |
-| 3 | Who keeps training, and what predicts it? | Retention |
-| 4 | When is the gym busiest, and what equipment is the bottleneck? | Equipment + Timing |
+| # | Question | SQL | Report page |
+|---|---|---|---|
+| 1 | How is the app doing, and what should we act on first? | `sql/01_overview_kpis.sql` | Executive Overview |
+| 2 | Where do new users drop off before they become regular lifters? | `sql/02_acquisition_funnel.sql` | Acquisition + Funnel |
+| 3 | Who keeps training, and what predicts it? | `sql/03_retention.sql` | Retention |
+| 4 | When is the gym busiest, and what equipment is the bottleneck? | `sql/04_equipment_timing.sql` | Equipment + Timing |
 
 ## The data
 
@@ -46,6 +45,21 @@ The data covers **Dec 2025 – Nov 2026**. It's **simulated**: generated to foll
 | Timestamps include time of day | Raw app data | Split into date, weekday and hour |
 
 ---
+
+## SQL analysis
+
+The same four questions, answered directly against the Spottr app's MariaDB database (the `users`, `workouts`, `workout_exercises` and `exercises` tables), after the app's sample data is loaded. Only the simulated lifters are analysed (emails ending `@sample.spottr.app`), and "today" is taken as the day after the last workout, so the queries work whenever the data was loaded.
+
+| File | Answers | Techniques |
+|---|---|---|
+| `01_overview_kpis.sql` | Sign-ups, active lifters (last 30 days), workouts, 90-day retention, swap rate | CTEs, scalar subqueries, conditional averages |
+| `02_acquisition_funnel.sql` | Sign-ups by month with month-over-month change and running total; the 5-step funnel; who never starts, by level and onboarding | `LAG()`, running `SUM() OVER`, `UNION ALL`, `NOT EXISTS` |
+| `03_retention.sql` | 30 / 90 / 180-day retention by sign-up month, first-week workouts, experience level and opt-in, from one per-lifter table | Per-lifter feature table, eligibility logic, `UNION ALL` breakdowns |
+| `04_equipment_timing.sql` | Workouts and swap rate by hour × weekday (pivoted), swap rate by month, top 10 swapped exercises, equipment switched to | Conditional-aggregation pivots, `RANK()`, share of total with `SUM() OVER ()` |
+
+**The SQL and Power BI results match** (e.g. 501 sign-ups, 50% 90-day retention, funnel 374 → 188, 71% vs 38% by first-week workouts, Monday 5 pm as the peak). Building the same metrics two ways was a check on both.
+
+**To run:** load the Spottr sample data (`database/sample-lifters.sql` in the app repo), then run each file in MySQL Workbench or DBeaver. Window functions and CTEs need MariaDB 10.2+ or MySQL 8+.
 
 ## 1. Data preparation (Power Query)
 
@@ -147,6 +161,7 @@ All measures live in a `_Measures` table.
 ## Files
 
 ```
+sql/       01_overview_kpis.sql · 02_acquisition_funnel.sql · 03_retention.sql · 04_equipment_timing.sql
 data/      spottr_simulated_data.xlsx (raw data + Guide sheet)
 powerbi/   SpottrAnalytics.pbix
 images/    report page screenshots
